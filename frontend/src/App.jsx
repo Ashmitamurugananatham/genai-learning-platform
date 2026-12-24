@@ -1,5 +1,7 @@
 import { BrowserRouter, Routes, Route, Link, useParams } from 'react-router-dom'
 import './App.css'
+import LearningPage from './pages/LearningPage'
+import LessonPage from './pages/LessonPage'
 
 const roles = [
   {
@@ -551,10 +553,21 @@ function RolePage() {
           </section>
         </div>
 
-        <section className="info-card modules-card">
-          <h2><span className="section-icon">🏆</span> Career Preparation Modules</h2>
-          <DetailList items={role.modules} />
-        </section>
+      <section className="info-card modules-card">
+  <h2>
+    <span className="section-icon">🏆</span>
+    Career Preparation Modules
+  </h2>
+
+  <DetailList items={role.modules} />
+
+  <Link
+    to={`/role/${role.id}/learning`}
+    className="learning-primary-button"
+  >
+    Start Learning Modules →
+  </Link>
+</section>
 
         <footer className="detail-footer">
           <span>GenAI Career Hub</span>
@@ -564,13 +577,26 @@ function RolePage() {
     </div>
   )
 }
-
 function App() {
   return (
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Home />} />
-        <Route path="/role/:roleId" element={<RolePage />} />
+
+        <Route
+          path="/role/:roleId"
+          element={<RolePage />}
+        />
+
+        <Route
+          path="/role/:roleId/learning"
+          element={<LearningPage />}
+        />
+
+        <Route
+          path="/role/:roleId/learning/:moduleId/:topicIndex"
+          element={<LessonPage />}
+        />
       </Routes>
     </BrowserRouter>
   )
