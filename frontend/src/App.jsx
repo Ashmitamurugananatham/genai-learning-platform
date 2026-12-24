@@ -1,7 +1,16 @@
-import { BrowserRouter, Routes, Route, Link, useParams } from 'react-router-dom'
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Link,
+  useParams,
+  useLocation
+} from 'react-router-dom'
 import './App.css'
 import LearningPage from './pages/LearningPage'
 import LessonPage from './pages/LessonPage'
+import { useEffect, useState } from 'react'
+import { getCareers, getCareerDetails } from './services/api'
 
 const roles = [
   {
@@ -379,7 +388,7 @@ function HeroArtwork() {
   )
 }
 
-function Home() {
+function Home({ roles: careerRoles, loading, error }) {
   return (
     <div className="home-page">
       <Navbar />
@@ -407,7 +416,7 @@ function Home() {
         </div>
 
         <div className="career-grid">
-          {roles.map((role) => (
+          {careerRoles.map((role) => (
             <Link
               to={`/role/${role.id}`}
               className="career-card"
@@ -462,15 +471,107 @@ function DetailList({ items }) {
   )
 }
 
-function RolePage() {
+// Individual Career Details Page
+function RolePage({ roles: careerRoles, loading }) {
   const { roleId } = useParams()
-  const role = roles.find((item) => item.id === roleId)
 
+  const frontendRole = careerRoles.find(
+    (item) => item.id === roleId
+  )
+
+  const [careerDetails, setCareerDetails] = useState(null)
+  const [detailsLoading, setDetailsLoading] = useState(false)
+  const [detailsError, setDetailsError] = useState('')
+
+  // Fetch career details from PostgreSQL
+  useEffect(() => {
+    if (loading || !frontendRole) return
+
+    if (!frontendRole.career_id) {
+      setDetailsError('Career ID is missing.')
+      return
+    }
+
+    let cancelled = false
+
+    setCareerDetails(null)
+    setDetailsLoading(true)
+    setDetailsError('')
+
+    getCareerDetails(frontendRole.career_id)
+      .then((data) => {
+        if (cancelled) return
+
+        setCareerDetails({
+          overview: data.description,
+          suitable: data.suitable || [],
+          responsibilities: data.responsibilities || [],
+          skills: data.skills || [],
+          tools: data.tools || [],
+          roadmap: data.roadmap || [],
+          modules: data.modules || []
+        })
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          setDetailsError(error.message)
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setDetailsLoading(false)
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [frontendRole?.career_id, loading])
+
+  // Combine existing frontend information with database information
+  const role = frontendRole && careerDetails
+    ? { ...frontendRole, ...careerDetails }
+    : frontendRole
+
+  // Loading careers
+  if (loading) {
+    return (
+      <main className="not-found">
+        <h2>Loading careers...</h2>
+      </main>
+    )
+  }
+
+  // Career not found
   if (!role) {
     return (
       <main className="not-found">
         <h2>Career path not found</h2>
-        <Link to="/" className="back-button">Back to Home</Link>
+        <Link to="/" className="back-button">
+          Back to Home
+        </Link>
+      </main>
+    )
+  }
+
+  // Loading career details
+  if (detailsLoading || !careerDetails && !detailsError) {
+    return (
+      <main className="not-found">
+        <h2>Loading career details...</h2>
+      </main>
+    )
+  }
+
+  // API error
+  if (detailsError) {
+    return (
+      <main className="not-found">
+        <h2>Unable to load career details</h2>
+        <p>{detailsError}</p>
+        <Link to="/" className="back-button">
+          Back to Home
+        </Link>
       </main>
     )
   }
@@ -480,12 +581,17 @@ function RolePage() {
       <Navbar />
 
       <main className="role-container">
+
         <div className="role-top">
           <div className="role-intro">
             <span className="eyebrow">YOUR AI CAREER PATH</span>
+
             <h1>{role.title}</h1>
-            <p>{role.short}. Explore the skills, tools and learning path
-              required to prepare for this career.</p>
+
+            <p>
+              {role.short}. Explore the skills, tools and learning path
+              required to prepare for this career.
+            </p>
           </div>
 
           <div className="role-art" aria-hidden="true">
@@ -502,45 +608,67 @@ function RolePage() {
         </div>
 
         <section className="info-card about-card">
-          <h2><span className="section-icon">✧</span> About the Role</h2>
+          <h2>
+            <span className="section-icon">✧</span>
+            About the Role
+          </h2>
           <p>{role.overview}</p>
         </section>
 
         <section className="info-card suitable-card">
-          <h2><span className="section-icon">♟</span> Who Suits This Role?</h2>
+          <h2>
+            <span className="section-icon">♟</span>
+            Who Suits This Role?
+          </h2>
           <DetailList items={role.suitable} />
         </section>
 
         <section className="info-card">
-          <h2><span className="section-icon">▣</span> Key Responsibilities</h2>
+          <h2>
+            <span className="section-icon">▣</span>
+            Key Responsibilities
+          </h2>
           <DetailList items={role.responsibilities} />
         </section>
 
         <section className="info-card">
-          <h2><span className="section-icon">⚙</span> Technical Skills Required</h2>
+          <h2>
+            <span className="section-icon">⚙</span>
+            Technical Skills Required
+          </h2>
+
           <div className="skill-tags">
             {role.skills.map((skill) => (
-              <span className="skill-tag" key={skill}>{skill}</span>
+              <span className="skill-tag" key={skill}>
+                {skill}
+              </span>
             ))}
           </div>
         </section>
 
         <div className="detail-columns">
+
           <section className="info-card tools-card">
-            <h2><span className="section-icon">🔧</span> Tools and Technologies</h2>
+            <h2>
+              <span className="section-icon">🔧</span>
+              Tools and Technologies
+            </h2>
+
             <div className="tools-grid">
               {role.tools.map(([name, image]) => (
                 <div className="tool-item" key={name}>
                   <div className="tool-logo">
                     <span>{name.slice(0, 2).toUpperCase()}</span>
+
                     <img
                       src={image}
                       alt={`${name} logo`}
                       onError={(event) => {
                         event.currentTarget.style.display = 'none'
                       }}
-                   />
+                    />
                   </div>
+
                   <span>{name}</span>
                 </div>
               ))}
@@ -548,44 +676,119 @@ function RolePage() {
           </section>
 
           <section className="info-card roadmap-card">
-            <h2><span className="section-icon">▤</span> Learning Roadmap</h2>
+            <h2>
+              <span className="section-icon">▤</span>
+              Learning Roadmap
+            </h2>
+
             <DetailList items={role.roadmap} />
           </section>
+
         </div>
 
-      <section className="info-card modules-card">
-  <h2>
-    <span className="section-icon">🏆</span>
-    Career Preparation Modules
-  </h2>
+        <section className="info-card modules-card">
+          <h2>
+            <span className="section-icon">🏆</span>
+            Career Preparation Modules
+          </h2>
 
-  <DetailList items={role.modules} />
+          <DetailList items={role.modules} />
 
-  <Link
-    to={`/role/${role.id}/learning`}
-    className="learning-primary-button"
-  >
-    Start Learning Modules →
-  </Link>
-</section>
+          <Link
+            to={`/role/${role.id}/learning`}
+            className="learning-primary-button"
+          >
+            Start Learning Modules →
+          </Link>
+        </section>
 
         <footer className="detail-footer">
           <span>GenAI Career Hub</span>
           <span>Learn. Build. Grow.</span>
         </footer>
+
       </main>
     </div>
   )
 }
+
+
+// Scroll to top when navigating between pages
+function ScrollToTop() {
+  const { pathname } = useLocation()
+
+  useEffect(() => {
+    window.history.scrollRestoration = 'manual'
+    window.scrollTo(0, 0)
+  }, [pathname])
+
+  return null
+}
+
+
+// Main Application
 function App() {
+  const [careerRoles, setCareerRoles] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  // Fetch careers from PostgreSQL through FastAPI
+  useEffect(() => {
+    getCareers()
+      .then((databaseCareers) => {
+
+        const matchedRoles = roles
+          .map((role) => {
+            const databaseCareer = databaseCareers.find(
+              (career) =>
+                career.career_name.trim().toLowerCase() ===
+                role.title.trim().toLowerCase()
+            )
+
+            return databaseCareer
+              ? {
+                  ...role,
+                  career_id: databaseCareer.career_id
+                }
+              : null
+          })
+          .filter(Boolean)
+
+        setCareerRoles(matchedRoles)
+      })
+      .catch((err) => {
+        setError(err.message)
+      })
+      .finally(() => {
+        setLoading(false)
+      })
+  }, [])
+
   return (
     <BrowserRouter>
+      <ScrollToTop />
+
       <Routes>
-        <Route path="/" element={<Home />} />
+
+        <Route
+          path="/"
+          element={
+            <Home
+              roles={careerRoles}
+              loading={loading}
+              error={error}
+            />
+          }
+        />
 
         <Route
           path="/role/:roleId"
-          element={<RolePage />}
+          element={
+            <RolePage
+              roles={careerRoles}
+              loading={loading}
+            />
+          }
         />
 
         <Route
@@ -597,6 +800,7 @@ function App() {
           path="/role/:roleId/learning/:moduleId/:topicIndex"
           element={<LessonPage />}
         />
+
       </Routes>
     </BrowserRouter>
   )

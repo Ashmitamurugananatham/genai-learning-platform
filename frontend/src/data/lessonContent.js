@@ -1,5 +1,5 @@
 
-import { learningModules } from './learningModules'
+import { learningModules } from './learningModules.js'
 
 // Detailed lesson content is stored by role, module and topic.
 // Any topic without a custom lesson receives a structured starter lesson.
