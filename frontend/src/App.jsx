@@ -11,6 +11,7 @@ import LearningPage from './pages/LearningPage'
 import LessonPage from './pages/LessonPage'
 import { useEffect, useState } from 'react'
 import { getCareers, getCareerDetails } from './services/api'
+import ProjectsPage from './pages/ProjectsPage'
 
 const roles = [
   {
@@ -360,10 +361,11 @@ function Navbar() {
       </Link>
 
       <div className="nav-links">
-        <Link to="/">Home</Link>
-        <a href="/#career-paths">Career Paths</a>
-        <a href="/#about">About</a>
-        <a className="nav-button" href="/#career-paths">Get Started</a>
+       <Link to="/">Home</Link>
+       <Link to="/projects">Projects</Link>
+       <a href="/#career-paths">Career Paths</a>
+       <a href="/#about">About</a>
+       <a className="nav-button" href="/#career-paths">Get Started</a>
       </div>
     </nav>
   )
@@ -799,6 +801,15 @@ function App() {
         <Route
           path="/role/:roleId/learning/:moduleId/:topicIndex"
           element={<LessonPage />}
+        />
+        <Route
+          path="/projects"
+          element={<ProjectsPage />}
+        />
+
+         <Route
+          path="/projects/:projectId"
+          element={<ProjectsPage />}
         />
 
       </Routes>

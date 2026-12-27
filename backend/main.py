@@ -382,3 +382,80 @@ def get_lesson_details(
         if cursor:
             cursor.close()
         conn.close()
+        # ==========================================
+# PROJECTS API
+# ==========================================
+
+@app.get("/projects")
+def get_projects():
+
+    conn = get_connection()
+
+    if conn is None:
+        raise HTTPException(
+            status_code=500,
+            detail="Database connection failed"
+        )
+
+    try:
+        cursor = conn.cursor()
+
+        cursor.execute("""
+            SELECT project_data
+            FROM projects
+            ORDER BY career_id;
+        """)
+
+        rows = cursor.fetchall()
+
+        projects = [row[0] for row in rows]
+
+        return projects
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+    finally:
+        cursor.close()
+        conn.close()
+
+
+@app.get("/projects/{project_id}")
+def get_project(project_id: str):
+
+    conn = get_connection()
+
+    if conn is None:
+        raise HTTPException(
+            status_code=500,
+            detail="Database connection failed"
+        )
+
+    try:
+        cursor = conn.cursor()
+
+        cursor.execute("""
+            SELECT project_data
+            FROM projects
+            WHERE project_id = %s;
+        """, (project_id,))
+
+        result = cursor.fetchone()
+
+        if result is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Project not found"
+            )
+
+        return result[0]
+
+    except HTTPException:
+        raise
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+    finally:
+        cursor.close()
+        conn.close()
