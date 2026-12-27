@@ -1,9 +1,11 @@
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from db_connection import get_connection
+from ai_routes import router as ai_router
 
 # Initialize FastAPI
 app = FastAPI(title="GenAI Career Hub")
+app.include_router(ai_router)
 
 # Enable CORS
 app.add_middleware(
