@@ -150,39 +150,40 @@ def ai_tutor(request: TutorRequest):
         )
 
 
-# =====================================================
+# # =====================================================
 # 2. AI QUIZ GENERATOR
 # =====================================================
 
 @router.post("/generate-quiz")
 def ai_quiz_generator(request: QuizRequest):
 
-    # Retrieve lesson
-
+    # Retrieve lesson from database
     lesson = get_lesson_content(request.lesson_id)
 
-    if lesson["module_id"] != request.module_id:
+    if not lesson:
         raise HTTPException(
-            status_code=400,
-            detail="Lesson does not belong to the selected module"
+            status_code=404,
+            detail="Lesson not found"
         )
+
+    # Use the actual module ID stored in the database
+    actual_module_id = int(lesson["module_id"])
 
     lesson_content = f"""
     Title: {lesson['title']}
 
-    Introduction: {lesson['introduction']}
+    Introduction: {lesson.get('introduction', '')}
 
-    Explanation: {lesson['explanation']}
+    Explanation: {lesson.get('explanation', '')}
 
-    Key Points: {lesson['key_points']}
+    Key Points: {lesson.get('key_points', '')}
 
-    Example: {lesson['example']}
+    Example: {lesson.get('example', lesson.get('example_text', ''))}
 
-    Code Example: {lesson['code_example']}
+    Code Example: {lesson.get('code_example', '')}
     """
 
     # Generate questions
-
     try:
         questions = generate_quiz(
             lesson_content=lesson_content,
@@ -215,8 +216,7 @@ def ai_quiz_generator(request: QuizRequest):
     try:
         cursor = conn.cursor()
 
-        # Save quiz
-
+        # Save quiz using the actual database module ID
         cursor.execute("""
             INSERT INTO learning_quizzes (
                 user_id,
@@ -232,7 +232,7 @@ def ai_quiz_generator(request: QuizRequest):
         """, (
             request.user_id,
             request.career_id,
-            request.module_id,
+            actual_module_id,
             request.lesson_id,
             f"{lesson['title']} Quiz",
             request.difficulty,
@@ -241,8 +241,7 @@ def ai_quiz_generator(request: QuizRequest):
 
         quiz_id = cursor.fetchone()[0]
 
-        # Save individual questions and retrieve IDs
-
+        # Save individual questions
         saved_questions = []
 
         for question in questions:
@@ -279,13 +278,14 @@ def ai_quiz_generator(request: QuizRequest):
 
             question_id = cursor.fetchone()[0]
 
-        saved_questions.append({
-    "question_id": question_id,
-    "question": question["question"],
-    "options": question["options"],
-    "correct_answer": question["correct_answer"],
-    "explanation": question.get("explanation", "")
-})
+            # Add every question to response
+            saved_questions.append({
+                "question_id": question_id,
+                "question": question["question"],
+                "options": question["options"],
+                "correct_answer": question["correct_answer"],
+                "explanation": question.get("explanation", "")
+            })
 
         conn.commit()
 
@@ -312,8 +312,6 @@ def ai_quiz_generator(request: QuizRequest):
             cursor.close()
 
         conn.close()
-
-
 # =====================================================
 # 3. AI ANSWER EVALUATOR
 # =====================================================

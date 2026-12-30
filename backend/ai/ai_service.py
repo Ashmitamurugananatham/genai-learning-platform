@@ -32,7 +32,6 @@ class AIService:
         temperature=0.7
     ):
 
-        # Use offline mode when no API key exists
         if not self.is_available():
             return self.offline_response(
                 system_prompt,
@@ -59,7 +58,8 @@ class AIService:
             data=json.dumps(payload).encode("utf-8"),
             headers={
                 "Content-Type": "application/json",
-                "Authorization": f"Bearer {self.api_key}"
+                "Authorization": f"Bearer {self.api_key}",
+                "User-Agent": "GenAICareerHub/1.0"
             },
             method="POST"
         )
@@ -101,10 +101,6 @@ class AIService:
             system_prompt + "\n" + user_prompt
         ).lower()
 
-        # --------------------------------
-        # OFFLINE QUIZ GENERATOR
-        # --------------------------------
-
         if "quiz" in prompt and (
             "questions" in prompt or "multiple-choice" in prompt
         ):
@@ -145,10 +141,6 @@ class AIService:
                 "questions": questions
             })
 
-        # --------------------------------
-        # OFFLINE ANSWER EVALUATOR
-        # --------------------------------
-
         if "evaluate" in prompt or "learner_answer" in prompt:
 
             return json.dumps({
@@ -171,10 +163,6 @@ class AIService:
                 )
             })
 
-        # --------------------------------
-        # OFFLINE AI TUTOR
-        # --------------------------------
-
         return (
             "Welcome to your AI Learning Tutor!\n\n"
             "You are currently using Offline Development Mode.\n\n"
@@ -189,5 +177,4 @@ class AIService:
         )
 
 
-# Shared AI service instance
 ai_service = AIService()

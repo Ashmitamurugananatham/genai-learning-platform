@@ -1,11 +1,19 @@
+from dotenv import load_dotenv
+
+# Load environment variables before importing AI modules
+load_dotenv(override=True)
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from db_connection import get_connection
 from ai_routes import router as ai_router
 
+
 # Initialize FastAPI
 app = FastAPI(title="GenAI Career Hub")
+
 app.include_router(ai_router)
+
 
 # Enable CORS
 app.add_middleware(
@@ -34,9 +42,13 @@ def health():
     }
 
 
-# Get all careers
+# ==========================================
+# CAREERS API
+# ==========================================
+
 @app.get("/careers")
 def get_careers():
+
     conn = get_connection()
 
     if conn is None:
@@ -80,7 +92,10 @@ def get_careers():
         conn.close()
 
 
-# Get complete details of an individual career
+# ==========================================
+# INDIVIDUAL CAREER DETAILS API
+# ==========================================
+
 @app.get("/careers/{career_id}/details")
 def get_career_details(career_id: int):
 
@@ -120,6 +135,7 @@ def get_career_details(career_id: int):
             WHERE cs.career_id = %s
             ORDER BY cs.display_order;
         """, (career_id,))
+
         skills = [row[0] for row in cursor.fetchall()]
 
         # Career suitability
@@ -207,7 +223,12 @@ def get_career_details(career_id: int):
         if cursor:
             cursor.close()
         conn.close()
-        # Get learning modules and topics for a career
+
+
+# ==========================================
+# LEARNING MODULES API
+# ==========================================
+
 @app.get("/careers/{career_id}/learning-modules")
 def get_learning_modules(career_id: int):
 
@@ -239,7 +260,7 @@ def get_learning_modules(career_id: int):
                 detail="Career not found"
             )
 
-        # Retrieve modules and their topics
+        # Retrieve modules and topics
         cursor.execute("""
             SELECT
                 lm.module_id,
@@ -295,7 +316,12 @@ def get_learning_modules(career_id: int):
         if cursor:
             cursor.close()
         conn.close()
-        # Get individual lesson content
+
+
+# ==========================================
+# INDIVIDUAL LESSON API
+# ==========================================
+
 @app.get(
     "/careers/{career_id}/learning-modules/{module_id}/lessons/{topic_index}"
 )
@@ -333,15 +359,11 @@ def get_lesson_details(
                 ll.code_example,
                 ll.interview_questions,
                 ll.exercise
-
             FROM learning_lessons ll
-
             JOIN learning_modules lm
                 ON ll.module_id = lm.module_id
-
             JOIN careers c
                 ON lm.career_id = c.career_id
-
             WHERE c.career_id = %s
               AND lm.source_module_id = %s
               AND ll.topic_index = %s;
@@ -384,7 +406,9 @@ def get_lesson_details(
         if cursor:
             cursor.close()
         conn.close()
-        # ==========================================
+
+
+# ==========================================
 # PROJECTS API
 # ==========================================
 
@@ -398,6 +422,8 @@ def get_projects():
             status_code=500,
             detail="Database connection failed"
         )
+
+    cursor = None
 
     try:
         cursor = conn.cursor()
@@ -415,10 +441,14 @@ def get_projects():
         return projects
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(
+            status_code=500,
+            detail=str(e)
+        )
 
     finally:
-        cursor.close()
+        if cursor:
+            cursor.close()
         conn.close()
 
 
@@ -432,6 +462,8 @@ def get_project(project_id: str):
             status_code=500,
             detail="Database connection failed"
         )
+
+    cursor = None
 
     try:
         cursor = conn.cursor()
@@ -456,8 +488,12 @@ def get_project(project_id: str):
         raise
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(
+            status_code=500,
+            detail=str(e)
+        )
 
     finally:
-        cursor.close()
+        if cursor:
+            cursor.close()
         conn.close()
